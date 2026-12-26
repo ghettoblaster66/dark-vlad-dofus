@@ -32,7 +32,7 @@ button[aria-pressed=true]{background:#7a3d10;border-color:var(--vl);font-weight:
 <div class="card" id="res" aria-live="polite"></div>
 <div class="card"><h2>Autres coups possibles</h2><div class="alt" id="alt"></div></div>
 <div class="card"><div class="pv"><label>Tes PV<input id="pv" type="number" step="50"></label><label>PV de Dark Vlad<input id="vpv" type="number" step="50"></label></div><div class="cds" id="cds"></div><button id="noc" aria-pressed="false" style="margin-top:9px;width:100%">Je n’ai pas Clairvoyance</button></div>
-<details class="card"><summary>Ce que le calcul suppose</summary><ul><li>Portées et cycle : lus sur DofusDB. Épée : 1 à 2 cases. Flammes : en diagonale, toute la carte. Les deux ont besoin de voir la cible.</li><li>Vitesse coupe les gros sorts déjà prêts. Diagonale coupe l’épée, Courte portée coupe les flammes.</li><li>L’autel et les blocs d’herbe bloquent la vue, pas les trous.</li><li>Tes PV baissent tout seuls de Pression montante : corrige-les si besoin.</li></ul></details>
+<details class="card"><summary>Ce que le calcul suppose</summary><ul><li>Portées et cycle : lus sur DofusDB. Épée : 1 à 2 cases. Flammes : en diagonale, toute la carte. Les deux ont besoin de voir la cible.</li><li>Vitesse coupe les gros sorts déjà prêts, mais par prudence le calcul fait comme si c’était trop tard pour son prochain tour. Diagonale coupe l’épée, Courte portée coupe les flammes.</li><li>L’autel bloque la vue, pas les trous. Les blocs d’herbe ne comptent pas comme un abri : ce n’est pas prouvé.</li><li>Il fonce sur toi par le chemin le plus court. Si plusieurs cases se valent, le calcul les prévoit toutes.</li><li>Tes PV baissent tout seuls de Pression montante : corrige-les si besoin.</li></ul></details>
 </section></main>
 <script>
 // ---------- Carte (relevée sur les captures) : x = bas-droite, y = bas-gauche, départ joueur = 0,0 ----------
@@ -52,38 +52,58 @@ const ID=(c)=>(c[0]+12)*40+c[1]+16, CELL=[], NB=[];
 ALL.forEach(c=>{ if(FLOOR.has(K(...c))) CELL[ID(c)]=c; });
 CELL.forEach((c,i)=>{ NB[i]=DIRS.map(d=>ID([c[0]+d[0],c[1]+d[1]])).filter(j=>CELL[j]); });
 // renvoie une Map id -> {c,d,prev}
-function reach(from, pm, blocked){
+const REACH=new Map();
+function reach(from, pm, blocked){ // résultat gardé en mémoire : ne pas le modifier
+  if(pm>7) return reach0(from,pm,blocked); const k=(ID(from)*2048+ID(blocked))*8+pm; let m=REACH.get(k);
+  if(!m){ if(REACH.size>40000) REACH.clear(); REACH.set(k,m=reach0(from,pm,blocked)); } return m;
+}
+function reach0(from, pm, blocked){
   const f=ID(from), bk=ID(blocked), m=new Map([[f,{c:from,d:0,prev:null}]]), q=[f];
   for(let i=0;i<q.length;i++){ const cur=m.get(q[i]); if(cur.d>=pm) break;
     for(const n of NB[q[i]]||[]) if(n!==bk&&!m.has(n)){ m.set(n,{c:CELL[n],d:cur.d+1,prev:cur.c}); q.push(n);} }
   return m;
 }
+const HERBE = new Set(['4,-4','3,5']); // abri non prouvé en combat : ne compte pas comme protection
 const losCache = {};
-function los(a,b){ // vrai si aucun bloc (autel, herbe) ne coupe la ligne
-  const key=ID(a)*2048+ID(b); const hit=losCache[key]; if(hit!==undefined) return hit;
+const losD = (a,b) => los(a,b,true); // ce que Dark Vlad pourrait voir, dans le doute
+function los(a,b,sansHerbe){ // vrai si aucun bloc (autel, herbe) ne coupe la ligne
+  const key=(ID(a)*2048+ID(b))*2+(sansHerbe?1:0); const hit=losCache[key]; if(hit!==undefined) return hit;
   let ok=true; const dx=b[0]-a[0], dy=b[1]-a[1];
-  for(const w of WALL){ const [x,y]=w.split(',').map(Number); let t0=0,t1=1;
+  for(const w of WALL){ if(sansHerbe&&HERBE.has(w)) continue; const [x,y]=w.split(',').map(Number); let t0=0,t1=1;
     for(const [p,d,c] of [[a[0],dx,x],[a[1],dy,y]]){ const lo=c-0.499-p, hi=c+0.499-p;
       if(d===0){ if(lo>0||hi<0){t0=2;} } else { let u=lo/d,v=hi/d; if(u>v)[u,v]=[v,u]; t0=Math.max(t0,u); t1=Math.min(t1,v);} }
     if(t0<t1){ok=false;break;} }
   return losCache[key]=ok;
 }
-// Danger d'une case : hard = il peut toucher ; soft = seulement si les blocs ne coupent PAS la vue
+// Danger d'une case : hard = nombre de cases d'où il peut toucher
+const DANGER=new Map();
 function danger(f, vl, pm, flam, epee, range, vr){
-  let hard=0, soft=0; if(!flam&&!epee) return {hard,soft};
+  if(!flam&&!epee) return {hard:0,soft:0};
+  const k=((ID(f)*2048+ID(vl))*16+(pm>3?8:0)+(flam?4:0)+(epee?2:0)+(vr?1:0))*4+range; let g=DANGER.get(k);
+  if(!g){ if(DANGER.size>1e6) DANGER.clear(); DANGER.set(k,g=danger0(f,vl,pm,flam,epee,range,vr)); } return g;
+}
+function danger0(f, vl, pm, flam, epee, range, vr){
+  let hard=0, soft=0;
   vr = vr||reach(vl,pm,f); const fk=ID(f);
   for(const {c} of vr.values()){ if(ID(c)===fk) continue; const ax=Math.abs(c[0]-f[0]), ay=Math.abs(c[1]-f[1]);
-    if(epee&&ax+ay<=range&&los(c,f)){hard++;continue;}
-    if(flam&&ax===ay){ if(los(c,f)) hard++; } }
+    if(epee&&ax+ay<=range&&losD(c,f)){hard++;continue;}
+    if(flam&&ax===ay){ if(losD(c,f)) hard++; } }
   return {hard,soft};
 }
 const FAR={}; // distances à pied depuis chaque case
 function far(f){ const k=ID(f); if(!FAR[k]){ const m=FAR[k]=[]; for(const [i,o] of reach(f,99,[-12,-16])) m[i]=o.d; } return FAR[k]; }
-function approach(vl, f, pm){ // case où il devrait finir en te poursuivant
-  const back=far(f); let best=vl,bd=1e9;
-  for(const [i,{c,d}] of reach(vl,pm,f)){ const e=(back[i]===undefined?99:back[i])*100+d; if(e<bd&&!same(c,f)){bd=e;best=c;} }
-  return best;
+// Où il finit en te poursuivant : distance à pied minimale, puis une case d'où il te voit, puis la plus proche à vol d'oiseau.
+// Relevé sur le combat gagné : 24 tours sur 24 à la distance minimale, 12 choix sur 12 expliqués. top = cases prévues, all = toutes les ex aequo.
+const ARRIVEE=new Map();
+function arrivees(vl, f, pm){
+  const k=(ID(vl)*2048+ID(f))*2+(pm>3?1:0); let r=ARRIVEE.get(k); if(r) return r;
+  const back=far(f); let bd=1e9, L=[];
+  for(const [i,{c,d}] of reach(vl,pm,f)){ if(same(c,f)) continue; const e=back[i]===undefined?99:back[i]; if(e>bd) continue;
+    if(e<bd){ bd=e; L=[]; } L.push({c,k:(los(c,f)?0:1e6)+((c[0]-f[0])**2+(c[1]-f[1])**2)*100+d}); }
+  if(!L.length) L=[{c:vl,k:0}]; const m=Math.min(...L.map(o=>o.k));
+  r={top:L.filter(o=>o.k===m).map(o=>o.c), all:L.map(o=>o.c)}; if(ARRIVEE.size>2e5) ARRIVEE.clear(); ARRIVEE.set(k,r); return r;
 }
+const approach=(vl,f,pm)=>arrivees(vl,f,pm).top[0];
 // Cycle de 3 tours (DofusDB) : décalage de Diagonale, Courte portée, Vitesse pour chaque tirage, et son poids sur 6
 const CYC=[{d:0,c:1,v:3,w:1},{d:0,c:2,v:2,w:1},{d:1,c:2,v:1,w:2},{d:1,c:0,v:3,w:1},{d:2,c:0,v:2,w:1}];
 const annOf=(g,o)=>({d:CYC[g].d===o,c:CYC[g].c===o,v:CYC[g].v===o});
@@ -98,7 +118,14 @@ const SAFE={}; // cases sûres face à lui ; ep = portée de l'épée (0 = pas p
 function safeSet(vl,pm,fl,ep){ const k=ID(vl)+'/'+pm+fl+ep; if(!SAFE[k]){ const m=SAFE[k]=[], vr=reach(vl,pm,[-12,-16]);
   CELL.forEach((c,i)=>{ const g=danger(c,vl,pm,fl,ep>0,ep,vr); m[i]=!g.hard&&!g.soft; }); } return SAFE[k]; }
 // Valeur attendue du tour suivant si je finis en f et lui près de moi
+const FUTURE=new Map();
 function future(f, vl, S, cd, clair, W){
+  if(W!==WEIGHTS) return future0(f,vl,S,cd,clair,W);
+  const y=S.cy, o=(y.o+1)%3, gs=o?y.gs.reduce((a,g)=>a|1<<g,0):y.gs.some(g=>CYC[g].v===3)?1:0;
+  const k=((ID(f)*2048+ID(vl))*32+(cd.ard<=1)+2*(cd.fer<=1)+4*(cd.viv<=1)+8*(cd.cou<=1)+16*!!clair)*1024+(S.vit?1:0)+(S.flam?2:0)+(S.epee?4:0)+8*o+32*gs;
+  let v=FUTURE.get(k); if(v===undefined){ v=future0(f,vl,S,cd,clair,W); if(FUTURE.size>1e6) FUTURE.clear(); FUTURE.set(k,v); } return v;
+}
+function future0(f, vl, S, cd, clair, W){
   const v2=approach(vl,f,S.vit?6:3), near=reach(f,4,v2), run=cd.viv<=1?reach(f,7,v2):null, shots=[]; let val=0;
   if(cd.ard<=1||cd.fer<=1) for(const {c,d} of near.values()){ const dd=dist(c,v2);
     if(((cd.fer<=1&&dd<=3)||(cd.ard<=1&&dd<=10&&(c[0]===v2[0]||c[1]===v2[1])))&&los(c,v2)) shots.push([...reach(c,4-d,v2).keys()]); }
@@ -115,7 +142,8 @@ function future(f, vl, S, cd, clair, W){
 }
 const WEIGHTS={attack:100,heal:51,viv:-30,cou:-41,clair:-80,soft:66,hard:700,lost:400,fatk:86,fviv:40,fcou:60,fclair:89,kill:5000};
 const NAMES={ard:'Ardeur',fer:'Férocité',viv:'Vivacité',vig:"Vigueur d'antan",cou:'Courage',none:'Aucun sort'};
-function solve(S, W=WEIGHTS){
+// Estimation rapide : tous les coups possibles, le tour suivant seulement évalué
+function rapide(S, W=WEIGHTS){
   const pm=S.vit?6:3, out=[], seen=new Map();
   const add=(o)=>{ const k=o.spell+(o.clair?'C':'')+K(...o.end)+(o.spell==='cou'?K(...o.pre):''); const old=seen.get(k); if(old&&old.steps<=o.steps) return; seen.set(k,o); };
   const start=reach(S.me,4,S.vl), kill=S.vpv<=1800;
@@ -141,7 +169,7 @@ function solve(S, W=WEIGHTS){
   }
   out.sort((a,b)=>b.score-a.score);
   const lim=out.length?out[0].score-W.lost-W.fatk:0; const memo=new Map();
-  for(const o of out){ if(o.score<lim-1){o.score-=1e4;continue;}
+  for(const o of out){ o.imm=o.score; if(o.score<lim-1){o.score-=1e4;continue;}
     const cd={}; for(const k in S.cd) cd[k]=o.clair?0:S.cd[k]; if(o.spell!=='none') cd[o.spell]=5;
     const mk=K(...o.end)+K(...o.vl)+(S.flam&&'F')+(cd.ard<=1)+(cd.fer<=1)+(cd.viv<=1)+(cd.cou<=1)+(S.clair&&!o.clair); if(!memo.has(mk)) memo.set(mk,future(o.end,o.vl,S,cd,S.clair&&!o.clair,W)); o.score+=memo.get(mk); }
   out.sort((a,b)=>b.score-a.score); return out;
@@ -151,6 +179,32 @@ function applyMove(S,o){ // après mon tour
   if(o.spell!=='none') S.cd[o.spell]=5;
   if(o.spell==='ard'||o.spell==='fer') S.vpv-=1800; if(o.spell==='vig') S.pv=Math.min(S.max,S.pv+1200);
   S.me=o.end; S.vl=o.vl; for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-1);
+}
+// ---------- Calcul complet : pour les meilleurs coups, joue vraiment son tour puis ma meilleure réponse ----------
+const PLAN={g:.9, coups:16, parSort:5, coup:700, mort:3000, doute:.5}; // doute : part de ses déplacements non prévue par arrivees()
+function peutToucher(S, pm){ if(S.imm||!(S.flam||S.epee)) return null;
+  for(const {c} of reach(S.vl,pm,S.me).values()){ const ax=Math.abs(c[0]-S.me[0]), ay=Math.abs(c[1]-S.me[1]); if(ax+ay===0||!losD(c,S.me)) continue;
+    if(S.epee&&ax+ay<=2) return 'epee'; if(S.flam&&ax===ay) return 'flam'; } return null; }
+function sonTour(S, a, arrivee){ // prudent : Vitesse est supposée couper ses gros sorts trop tard. Renvoie vrai s'il touche
+  const h=peutToucher(S,S.vit?6:3), mal=S.mal||0, d=(h?1800:300)*(1+.5*mal); if(a.v) S.flam=S.epee=false;
+  S.pv-=d; S.max-=d*.1; if(h){ S[h]=false; S.vpv=Math.min(15000,S.vpv+d/2); S.mal=mal+1; }
+  S.vl=arrivee; S.imm=false; return !!h; }
+const copie=S=>({...S,cd:{...S.cd}});
+function valeur(S, o){
+  if(o.kill) return WEIGHTS.kill; let v=o.imm+(o.risk===2?WEIGHTS.hard+o.hits*4:0); // le vrai coup est compté plus bas
+  const A=copie(S); applyMove(A,o); A.imm=o.spell==='cou';
+  const T=arrivees(A.vl,A.me,S.vit?6:3), n=T.all.length, e=n>T.top.length?PLAN.doute:0;
+  const D=T.all.map(c=>({c,p:e/n+(T.top.includes(c)?(1-e)/T.top.length:0)}));
+  for(const a of outlook(S.cy)) for(const {c,p} of D){ const N=copie(A); let x=sonTour(N,a,c)?-PLAN.coup:0;
+    if(N.pv<=0) x-=PLAN.mort; else { N.cy=a.cy; Object.assign(N,ready(N,a)); N.vit=a.v; x+=PLAN.g*rapide(N)[0].score; }
+    v+=a.p*p*x; }
+  return v;
+}
+function solve(S){
+  const L=rapide(S); if(!L.length||L[0].kill) return L;
+  const pris=new Set(), par={}; for(const o of L){ const k=o.spell+o.clair; if((par[k]=(par[k]||0)+1)<=PLAN.parSort) pris.add(o); if(pris.size>=PLAN.coups) break; }
+  for(const o of pris) o.score=valeur(S,o);
+  const tri=(a,b)=>b.score-a.score; return [...[...pris].sort(tri),...L.filter(o=>!pris.has(o))];
 }
 
 </script>
@@ -162,7 +216,8 @@ try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.S)G=j;}catch(e){}
 const clone=o=>JSON.parse(JSON.stringify(o));
 function current(){ if(G.live)return clone(G.live); // état au début de mon tour, d'après les boutons
   const S=clone(G.S),t=G.t; S.vit=!!t.v; Object.assign(S,ready({flam:S.flam&&!t.f,epee:S.epee&&!t.e},t)); const ob=observe(S.cy,t); S.odd=!ob; const o=(S.cy.o+1)%3; S.cy=ob?ob.cy:{o,gs:o&&S.cy.gs.length?S.cy.gs:[0,1,2,3,4]};
-  if(!G.fix){ const n=(t.f?1:0)+(t.e?1:0); let dm=0; if(n){for(let i=0;i<n;i++)dm+=1800*(1+.5*(G.mal+i));} else if(G.turn>1) dm=300*(1+.5*G.mal);
+  const n=(t.f?1:0)+(t.e?1:0); S.mal=G.mal+n;
+  if(!G.fix){ let dm=0; if(n){for(let i=0;i<n;i++)dm+=1800*(1+.5*(G.mal+i));} else if(G.turn>1) dm=300*(1+.5*G.mal);
     S.pv=Math.max(0,S.pv-dm); S.max-=dm*.1; if(n) S.vpv=Math.min(15000,S.vpv+dm/2); }
   else { S.pv=G.fix.pv; S.max=Math.max(S.max,S.pv); S.vpv=G.fix.vpv; } return S; }
 const PX=c=>[(c[0]-c[1])*34,(c[0]+c[1])*17];
@@ -220,6 +275,6 @@ render();
 // Mode suivi : Claude lit l'écran et envoie l'état du tour
 if(location.protocol==='http:'){let seq=0;setInterval(async()=>{try{const j=await(await fetch('/live.json')).json();if(!j||j.seq===seq)return;seq=j.seq;
   if(!j.S){G=fresh();document.body.classList.add('live');render();$('res').innerHTML='<h2>Suivi</h2><p style="font-size:20px;margin:0">En attente du premier tour.</p>';return;}
-  const a=outlook(j.avant.cy);G={turn:j.turn,S:{...j.S,cy:j.avant.cy},t:j.ann||{},mal:0,live:j.S};document.body.classList.add('live');render();$('exp').textContent=j.warn.length?'À vérifier : '+j.warn.join(' ; '):'Rempli par Claude depuis ton écran.';
+  const a=outlook(j.avant.cy);G={turn:j.turn,S:{...j.S,cy:j.avant.cy},t:j.ann||{},mal:j.avant.mal||0,live:j.S};document.body.classList.add('live');render();$('exp').textContent=j.warn.length?'À vérifier : '+j.warn.join(' ; '):'Rempli par Claude depuis ton écran.';
   document.title='Tour '+j.turn+' : joue';}catch(e){}},400);}
 </script></body></html>

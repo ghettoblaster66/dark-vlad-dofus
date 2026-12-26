@@ -31,7 +31,7 @@ Le but : que le joueur gagne en suivant une consigne claire par tour. Tu lis l'�
 4. **Calibrage** : sur la capture du placement, relève le pixel des **pieds** du joueur et de Dark Vlad.
    `node OUTIL/tour.js calib 697,340@0,0 969,512@9,1`
    Le joueur part en case (0,0), Dark Vlad en (9,1). La commande affiche où doivent tomber l'autel, les blocs d'herbe et un trou : **vérifie-le sur la capture**. Si ça ne colle pas, ne lance pas le combat (voir GUIDE.md, « Calibrage »). À refaire si la fenêtre du jeu, le zoom ou la taille des captures change.
-5. `node OUTIL/tour.js new`. Vérifie aussi que l'icône 6, Clairvoyance, est dans la barre ; si elle manque, préviens que le combat sera plus dur (76 % en simulation au lieu de 93 %), propose d'aller d'abord la chercher auprès de la Mystérieuse Inconnue, à Incarnam en [-2,-4] (réponses exactes dans GUIDE.md, « Obtenir Clairvoyance »), sinon passe `clair=0` à chaque tour.
+5. `node OUTIL/tour.js new`. Vérifie aussi que l'icône 6, Clairvoyance, est dans la barre ; si elle manque, préviens que le combat sera un peu plus dur (96 % en simulation au lieu de 99 %, si le joueur ne fait aucune erreur), propose d'aller d'abord la chercher auprès de la Mystérieuse Inconnue, à Incarnam en [-2,-4] (réponses exactes dans GUIDE.md, « Obtenir Clairvoyance »), sinon passe `clair=0` à chaque tour.
 6. Dis au joueur : « Affiche la barre de sorts, ouvre le chat de combat, puis clique sur PRÊT. »
 
 ## À chaque tour du joueur
@@ -73,4 +73,4 @@ Ouvre `OUTIL/index.html` dans un navigateur. Le joueur clique la case de Dark Vl
 
 - **Gagné** : vérifie l'écran de fin et le message de quête, puis félicite le joueur. Arrête le serveur que tu as lancé.
 - **Perdu** : lis `~/.dark-vlad/journal.txt`, compare chaque consigne à la position du tour suivant, et dis précisément où ça a dérapé. Si le journal ne permet pas de trancher, dis-le.
-- **Ne promets pas la victoire** : le bilan réel est d'un combat gagné sur un seul joué avec cette méthode, et de 93 % en simulation si le joueur suit chaque consigne sans erreur (71 % s'il rate un tour sur 20).
+- **Ne promets pas la victoire** : le bilan réel est d'un combat gagné sur un seul joué avec cette méthode, avec une version plus ancienne du calcul. En simulation, l'outil actuel gagne 99 % des combats si le joueur suit chaque consigne, et 83 % s'il rate un tour sur 20.

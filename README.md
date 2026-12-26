@@ -6,7 +6,7 @@ Un skill pour Claude Code qui guide le combat final du **Dofus Émeraude** en di
 2. Un petit programme calcule le meilleur coup.
 3. Une page locale t'affiche quoi faire. **C'est toi qui joues.**
 
-Résultat : combat gagné au tour 25, dès la première tentative avec cette méthode, après trois échecs sans elle. C'est un seul combat réel, donc pas une garantie.
+Résultat : combat gagné au tour 25, dès la première tentative avec cette méthode, après trois échecs sans elle. C'est un seul combat réel, donc pas une garantie. Le calcul a été amélioré depuis : 99 % de victoires en simulation si tu suis chaque consigne, 83 % si tu rates un tour sur 20. Cette version n'a pas encore été jouée en vrai.
 
 ## Ce qu'il faut
 

@@ -22,13 +22,13 @@ if(A.calib){
   if(!(ux>0&&uy>0)||ux/uy<1.7||ux/uy>2.3)stop(`repère incohérent (largeur/hauteur de case = ${(ux/uy).toFixed(2)}, attendu environ 2). Relis les pixels et les cases.`);
   G={ox,ux,oy,uy};write(FI.ecran,G);
   console.log(`Écran calibré. À vérifier sur la capture : l'autel est entre ${pix([4,0])} et ${pix([5,1])}, les blocs d'herbe vers ${pix([4,-4])} et ${pix([3,5])}, un trou vers ${pix([1,2])}.`);process.exit();}
-const blank=()=>({seq:Date.now(),turn:0,cy:E.newCyc(),flam:false,epee:false,vpv:15000,pv:10000,clair:true});
+const blank=()=>({seq:Date.now(),turn:0,cy:E.newCyc(),flam:false,epee:false,vpv:15000,pv:10000,clair:true,mal:0});
 if(A.new){put(blank());log(`\n=== Nouveau combat ${new Date().toISOString()}`);console.log('Nouveau combat prêt'+(calibre?'':' (écran non calibré : repère par défaut, capture de 1500 x 812)'));process.exit();}
 let B=blank();try{B=JSON.parse(fs.readFileSync(F));}catch(e){}
 const t=+A.t; if(!t||!A.moi||!A.vlad)stop('il manque t, moi ou vlad');
 if(t>1&&!A.cd)stop('il manque cd (les chiffres sur les icônes 1 à 5)');
 if(t===B.turn&&B.avant)B={...B,...B.avant}; // même tour relancé = correction
-const avant={cy:B.cy,flam:B.flam,epee:B.epee,vpv:B.vpv,pv:B.pv,clair:B.clair,prevu:B.prevu||null};
+const avant={turn:B.turn,cy:B.cy,flam:B.flam,epee:B.epee,vpv:B.vpv,pv:B.pv,clair:B.clair,prevu:B.prevu||null,mal:B.mal||0};
 const warn=[]; const cell=s=>{if(s[0]==='c')return s.slice(1).split(',').map(Number);const[x,y]=s.split(',').map(Number),a=(x-G.ox)/G.ux,b=(y-G.oy)/G.uy;if(isNaN(a+b))stop('position illisible : '+s);
   let best,bd=1e9;for(const c of E.ALL){const px=(c[0]-c[1]),py=c[0]+c[1],d=((px-a)*34)**2+((py-b)*17.15*1.6)**2;if(d<bd){bd=d;best=c;}} if(bd>500)warn.push('position '+s+' peu nette');return best;};
 const me=cell(A.moi),vl=cell(A.vlad); for(const[n,c]of[['moi',me],['vlad',vl]])if(!E.FLOOR.has(E.K(...c)))warn.push(n+' sur une case interdite '+c);
@@ -43,8 +43,8 @@ cy=ob?ob.cy:{o,gs:o&&cy.gs.length?cy.gs:[0,1,2,3,4]};
 const r=E.ready({flam:B.flam&&!hit.includes('f'),epee:B.epee&&!hit.includes('e')},ann);
 const cds=(A.cd||'0,0,0,0,0').split(',').map(Number),pv=A.pv?+A.pv:B.pv,clair=A.clair!==undefined?A.clair!=='0':B.clair!==false;
 if(cds.length!==5||cds.some(isNaN))stop('cd doit contenir 5 chiffres, par exemple cd=4,0,0,0,2');
-const S={me,vl,pv,max:Math.max(pv,A.max?+A.max:9500),vpv:A.vpv?+A.vpv:B.vpv,cd:{ard:cds[0],fer:cds[1],viv:cds[2],vig:cds[3],cou:cds[4]},clair,flam:r.flam,epee:r.epee,vit:ann.v,cy};
+const S={me,vl,pv,max:Math.max(pv,A.max?+A.max:9500),vpv:A.vpv?+A.vpv:B.vpv,cd:{ard:cds[0],fer:cds[1],viv:cds[2],vig:cds[3],cou:cds[4]},clair,flam:r.flam,epee:r.epee,vit:ann.v,cy,mal:(B.mal||0)+(hit.includes('f')?1:0)+(hit.includes('e')?1:0)};
 const op=E.solve(S)[0],pl=E.plan(S,op),strip=x=>x.replace(/<[^>]+>/g,'');
-put({seq:Date.now(),turn:t,ann:{...ann,f:hit.includes('f'),e:hit.includes('e')},cy,flam:S.flam,epee:S.epee,pv,vpv:S.vpv,clair:clair&&!op.clair,prevu:op.end,avant,S,warn});
+put({seq:Date.now(),turn:t,ann:{...ann,f:hit.includes('f'),e:hit.includes('e')},cy,flam:S.flam,epee:S.epee,pv,vpv:S.vpv,clair:clair&&!op.clair,mal:S.mal,prevu:op.end,avant,S,warn});
 const txt=`T${t} moi ${me} vlad ${vl} dit ${dit} touche ${hit||'-'} pv ${pv} cd ${cds} -> ${pl.L.map(strip).join(' / ')} | case1 px ${pix(op.pre)} fin px ${pix(op.end)} | risque ${op.risk}${warn.length?' | ATTENTION '+warn.join(' ; '):''} | ensuite : ${E.says(cy)}`;
 log(txt);console.log(txt);

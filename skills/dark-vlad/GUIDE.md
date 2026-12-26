@@ -23,7 +23,7 @@ Tout ce qu'il faut pour refaire le combat : règles, stratégie, carte, outil, p
 
 ### Obtenir Clairvoyance (sort optionnel)
 
-Mieux vaut l'avoir avant le combat : sans elle, la simulation passe de 93 % à 76 % de victoires.
+Mieux vaut l'avoir avant le combat. En simulation, sans erreur du joueur, l'outil gagne 96 % des combats sans elle, contre 99 % avec.
 
 - **Qui** : la **Mystérieuse Inconnue**, à Incarnam en **[-2,-4]**, soit 2 cartes à gauche de la Milice [0,-4].
 - **Quand** : pendant « Ultime réminiscence », après l'Orbalantyr de la Milice et le retour auprès du Capitaine des Kerubims, **avant** de parler à Strig en [4,-4], qui mène au combat.
@@ -83,6 +83,15 @@ Il commence aux tours 1, 4, 7, 10, 13... Un tirage au hasard à chaque cycle :
 
 « + Vitesse » s'ajoute à l'annonce du nouveau cycle. L'outil élimine les tirages impossibles et affiche les probabilités du tour suivant. Les annonces du combat gagné ont toutes suivi ce tableau.
 
+### Ses déplacements
+
+Relevés sur les 25 tours du combat gagné :
+
+- Il finit toujours à la **distance à pied la plus courte** du joueur, dans la limite de ses PM (24 tours sur 24).
+- Si plusieurs cases se valent, il prend une case d'où il voit le joueur, puis la plus proche à vol d'oiseau (12 choix sur 12).
+
+La deuxième règle vient d'un seul combat. L'outil garde donc une part de doute et prévoit aussi les autres cases possibles.
+
 ## 2. Stratégie
 
 1. **Finir chaque tour hors de portée** de ce qui est prêt :
@@ -92,7 +101,7 @@ Il commence aux tours 1, 4, 7, 10, 13... Un tirage au hasard à chaque cycle :
 3. **Vigueur d'antan** dès qu'il manque 1200 PV et qu'aucune attaque sûre n'est possible.
 4. **Vivacité** pour s'échapper, **Courage** quand la fuite est impossible.
 5. **Clairvoyance** se garde pour un tour sans issue, avec Courage le plus souvent.
-6. L'autel et les blocs d'herbe coupent la vue. Les trous bloquent le passage, pas la vue. L'abri de l'autel a été vérifié en combat. Se méfier des blocs d'herbe : à l'essai 1, celui de droite n'a pas suffi à protéger des Flammes.
+6. L'autel coupe la vue : vérifié en combat. Les trous bloquent le passage, pas la vue. Ne pas compter sur les blocs d'herbe : à l'essai 1, celui de droite n'a pas suffi à protéger des Flammes. L'outil ne les considère pas comme un abri.
 
 Si l'outil n'est pas disponible, repères rapides :
 
@@ -127,10 +136,18 @@ Node.js suffit, aucune dépendance.
 | `serveur.js` | sert la page sur http://localhost:8347, sur cette machine seulement (autre port : variable `PORT`) |
 | `tour.js` | reçoit la lecture de l'écran, calcule le coup, met la page à jour |
 | `donnees.js` | choisit le dossier des données |
-| `test.js`, `test/` | rejoue le combat gagné et vérifie chaque consigne |
-| `simulation.js` | `node simulation.js 60` : 60 combats simulés |
+| `test.js`, `test/` | redonne à l'outil les lectures d'écran du combat gagné et vérifie chaque consigne ; après un changement voulu du calcul, `node test.js maj` |
+| `simulation.js` | `node simulation.js 60 reel` : 60 combats simulés ; les autres situations sont décrites en tête du fichier |
 
 Les données vont dans `~/.dark-vlad/` (autre dossier : variable `DARK_VLAD_DATA`, identique pour `serveur.js` et `tour.js`) : `etat.json`, `ecran.json` (calibrage) et `journal.txt` (tous les tours, combat après combat).
+
+### Comment il choisit
+
+1. Il liste tous les coups possibles et leur donne une première note : attaque, soin, danger, relances.
+2. Pour les 16 meilleurs au plus, il joue vraiment le tour suivant : chaque annonce possible, chaque case où Dark Vlad peut arriver, puis la meilleure réponse du joueur.
+3. Il garde le coup qui donne la meilleure suite en moyenne.
+
+Il est prudent sur deux points non prouvés en combat : il fait comme si Vitesse coupait les gros sorts trop tard, et comme si les blocs d'herbe ne cachaient pas.
 
 ### Commandes
 
@@ -141,7 +158,7 @@ node tour.js t=2 moi=697,342 vlad=901,409 dit=vd pv=9700 max=9970 vpv=15000 cd=0
 node tour.js t=23 moi=799,494 vlad=833,511 dit=- touche=e pv=5500 max=9190 vpv=1500 cd=2,4,0,1,3 clair=0
 ```
 
-Une position peut aussi être donnée en case : `moi=c3,-1`. La sortie donne la consigne, le pixel de la case 1 et de la case finale, le risque (0 sûr, 1 sûr si un bloc coupe la vue, 2 il peut toucher) et ce qui est attendu au tour suivant.
+Une position peut aussi être donnée en case : `moi=c3,-1`. La sortie donne la consigne, le pixel de la case 1 et de la case finale, le risque (0 sûr, 2 il peut toucher) et ce qui est attendu au tour suivant.
 
 ### Calibrage
 
@@ -185,32 +202,29 @@ Sans calibrage, l'outil suppose une capture de 1500 x 812 : `pixel = (697 + 34 (
 - Essai 1 : première attaque seulement au tour 5, et un tour passé sans sort. Il a été touché aux tours 3, 7 et 12.
 - Essai 4 : 9 attaques, un seul gros coup reçu (l'Épée, après le tour 22), que l'outil avait annoncé comme inévitable.
 - Au tour 19 de l'essai 4, le chat et la page ont donné deux consignes différentes. Le joueur a suivi la page. D'où la règle : une seule consigne.
+- Le calcul a été amélioré après cette victoire : l'outil actuel donnerait d'autres consignes à une partie des tours. Le nouveau calcul n'a pas encore été joué en vrai.
 - Détail tour par tour : [journal-victoire.txt](journal-victoire.txt). Le tour 25 y figure deux fois, car la position de Dark Vlad a été corrigée.
 
 ### Fiabilité
 
-Simulation de 1 914 combats, joueur sans erreur : **93 % de victoires** (±1 point), au tour 21 le plus souvent. Aucun coup reçu quand l'outil annonçait « sûr ».
+Combats simulés avec l'outil actuel. Entre parenthèses, la marge d'erreur en points.
 
-| Gros coups reçus | Part des combats | Victoires |
+| Situation | Victoires | Combats |
 |---|---|---|
-| 0 | 34 % | 100 % |
-| 1 | 44 % | 100 % |
-| 2 | 17 % | 86 % |
-| 3 | 4 % | 0 % |
+| Joueur sans erreur | **99 %** (±1) | 700 |
+| Cas défavorable : Vitesse coupe trop tard, l'herbe ne cache pas | 99 % (±1) | 500 |
+| Sans Clairvoyance | 96 % (±2) | 300 |
+| 1 tour raté sur 50 (ni sort ni déplacement) | 95 % (±3) | 300 |
+| 1 tour raté sur 20 | 83 % (±4) | 300 |
+| 1 tour raté sur 10 | 58 % (±6) | 300 |
+| 1 coup au hasard sur 20 | 85 % (±4) | 300 |
+| 1 coup au hasard sur 10 | 59 % (±6) | 300 |
 
-Les erreurs du joueur coûtent très cher (340 à 470 combats par ligne, ±4 à 5 points) :
-
-| Situation | Victoires |
-|---|---|
-| 1 tour raté sur 50 (ni sort ni déplacement) | 86 % |
-| 1 tour raté sur 20 | 71 % |
-| 1 tour raté sur 10 | 46 % |
-| 1 coup au hasard sur 20 | 75 % |
-| 1 coup au hasard sur 10 | 55 % |
-| Sans Clairvoyance, sans erreur | 76 % |
-
-- La simulation suppose que Dark Vlad fonce toujours sur le joueur, comme observé en combat. S'il restait immobile, l'outil serait trop prudent : 36 % de victoires en 60 tours, presque tous les autres combats s'arrêtant à cette limite sans mort.
-- En vrai, la méthode complète n'a été jouée **qu'une fois**.
+- **Suivre chaque consigne compte plus que tout.** Sans erreur du joueur, 72 % des combats se terminent sans un seul gros coup reçu. Avec un tour raté sur 20, c'est 34 %. Aucun gros coup n'a été reçu juste après une consigne « sûr » bien suivie.
+- Le combat simulé dure 21 tours en moyenne.
+- Une version précédente de ce guide annonçait 93 %. C'était trop optimiste : le simulateur savait d'avance quelle case Dark Vlad choisirait. Dans la situation réaliste, ce calcul-là gagnait environ 70 % des combats.
+- La simulation suppose que Dark Vlad fonce toujours sur le joueur, comme observé en combat. S'il restait immobile, l'outil gagnerait quand même (100 combats sur 100).
+- En vrai, la méthode complète n'a été jouée **qu'une fois**, avec l'ancien calcul.
 - Une mise à jour du jeu peut changer les règles. Si une annonce ou un dégât ne colle pas, fais confiance à l'écran.
 
 ## 7. Règles d'Ankama
