@@ -1,0 +1,50 @@
+# Battre Dark Vlad avec Claude (Dofus 3)
+
+Un skill pour Claude Code qui guide le combat final du **Dofus Émeraude** en direct :
+
+1. Claude lit ton écran à chaque tour.
+2. Un petit programme calcule le meilleur coup.
+3. Une page locale t'affiche quoi faire. **C'est toi qui joues.**
+
+Résultat : combat gagné au tour 25, dès la première tentative avec cette méthode, après trois échecs sans elle. C'est un seul combat réel, donc pas une garantie.
+
+## Ce qu'il faut
+
+- L'application Claude pour ordinateur, onglet Code, avec **Computer use** activé dans les réglages
+- [Node.js](https://nodejs.org) : s'il manque, Claude te propose de l'installer. Python n'est pas nécessaire.
+- Dofus 3 ouvert, au combat contre Dark Vlad
+- Conseillé : le sort optionnel **Clairvoyance**, à prendre avant le combat ([où et quelles réponses donner](skills/dark-vlad/GUIDE.md#obtenir-clairvoyance-sort-optionnel))
+
+Testé sous Windows 11 uniquement. Sans lecture d'écran, la page marche aussi à la main.
+
+## Installation
+
+Copie l'adresse de cette page GitHub, puis demande à Claude Code, en la mettant à la place de `ADRESSE` :
+
+> Clone ADRESSE et copie `skills/dark-vlad` dans mon dossier `~/.claude/skills/`.
+
+Ou en plugin, dans Claude Code :
+
+```
+/plugin marketplace add ADRESSE
+/plugin install dark-vlad@dark-vlad-dofus
+```
+
+Ouvre ensuite une nouvelle session.
+
+## Utilisation
+
+Va jusqu'au placement du combat, **ne clique pas encore sur PRÊT**, puis écris :
+
+> Je suis au placement contre Dark Vlad. Lis mon écran et guide-moi à chaque tour.
+
+Claude teste l'outil, calibre ton écran, ouvre la page, puis te dit quand démarrer. Garde la page visible à côté du jeu.
+
+## Contenu
+
+- [SKILL.md](skills/dark-vlad/SKILL.md) : ce que Claude suit pendant le combat
+- [GUIDE.md](skills/dark-vlad/GUIDE.md) : le guide complet (règles, stratégie, carte, outil, pannes)
+- [outil/](skills/dark-vlad/outil) : le programme
+- [journal-victoire.txt](skills/dark-vlad/journal-victoire.txt) : le combat gagné, tour par tour
+
+Projet de fan, sans lien avec Ankama. Dofus est une marque d'Ankama. L'outil ne clique pas dans le jeu et ne joue pas à ta place. Données du monstre : [DofusDB](https://dofusdb.fr).

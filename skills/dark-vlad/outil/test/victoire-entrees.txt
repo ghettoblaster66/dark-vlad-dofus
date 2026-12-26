@@ -1,0 +1,26 @@
+t=1 moi=697,342 vlad=869,461 dit=- pv=10000
+t=2 moi=697,342 vlad=901,409 dit=vd pv=9700 max=9970 cd=0,0,0,0,0
+t=3 moi=631,273 vlad=699,306 dit=c pv=9400 max=9940 vpv=13200 cd=4,0,0,0,0
+t=4 moi=495,238 vlad=597,255 dit=- pv=9100 max=9910 vpv=11400 cd=3,4,0,0,0
+t=5 moi=563,272 vlad=527,255 dit=vd pv=8800 max=9880 vpv=11400 cd=2,3,0,0,4
+t=6 moi=799,391 vlad=733,358 dit=c pv=8500 max=9850 vpv=11400 cd=1,2,4,0,3
+t=7 moi=935,426 vlad=833,375 dit=c pv=9400 max=9820 vpv=11400 cd=0,1,3,4,2
+t=8 moi=1037,477 vlad=936,427 dit=- pv=9100 max=9790 vpv=9600 cd=4,0,2,3,1
+t=9 moi=936,529 vlad=901,477 dit=vd pv=8800 max=9760 vpv=7800 cd=3,4,1,2,0
+t=10 moi=901,477 vlad=868,495 dit=c pv=8500 max=9730 vpv=7800 cd=2,3,0,1,4
+t=11 moi=1070,528 vlad=970,546 dit=d pv=8200 max=9700 vpv=7800 cd=1,2,4,0,3
+t=12 moi=935,529 vlad=970,511 dit=- pv=7900 max=9670 vpv=7800 cd=0,0,0,0,4 clair=0
+t=13 moi=799,597 vlad=867,563 dit=vc pv=7600 max=9640 vpv=6000 cd=0,4,0,0,3 clair=0
+t=14 moi=561,477 vlad=664,529 dit=- pv=7300 max=9610 vpv=6000 cd=0,3,4,0,2 clair=0
+t=15 moi=663,426 vlad=698,478 dit=vd pv=8200 max=9580 vpv=6000 cd=0,2,3,4,1 clair=0
+t=16 moi=799,357 vlad=766,376 dit=c pv=7900 max=9550 vpv=6000 cd=0,1,2,3,0 clair=0
+t=17 moi=630,307 vlad=698,306 dit=d pv=7600 max=9520 vpv=6000 cd=0,0,1,2,4 clair=0
+t=18 moi=561,374 vlad=596,358 dit=- pv=7300 max=9490 vpv=4200 cd=0,4,0,1,3 clair=0
+t=19 moi=799,494 vlad=630,409 dit=vc pv=7000 max=9460 vpv=4200 cd=0,3,4,0,2 clair=0
+t=20 moi=935,563 vlad=833,511 dit=d pv=7900 max=9430 vpv=4200 cd=0,2,3,4,1 clair=0
+t=21 moi=969,580 vlad=935,563 dit=- pv=7600 max=9400 vpv=2400 cd=4,1,2,3,0 clair=0
+t=22 moi=935,563 vlad=969,580 dit=vc pv=7300 max=9370 vpv=2400 cd=3,0,1,2,4 clair=0
+t=23 moi=799,494 vlad=833,511 dit=- touche=e pv=5500 max=9190 vpv=1500 cd=2,4,0,1,3 clair=0
+t=24 moi=697,409 vlad=732,461 dit=vd pv=5050 max=9145 vpv=1500 cd=1,3,4,0,2 clair=0
+t=25 moi=833,340 vlad=732,392 dit=d pv=5800 max=9100 vpv=1500 cd=0,2,3,4,1 clair=0
+t=25 moi=833,340 vlad=801,359 dit=d pv=5800 max=9100 vpv=1500 cd=0,2,3,4,1 clair=0

@@ -1,0 +1,8 @@
+{
+  "name": "dark-vlad-dofus",
+  "owner": { "name": "dark-vlad-dofus" },
+  "metadata": { "description": "Aide au combat contre Dark Vlad dans Dofus 3" },
+  "plugins": [
+    { "name": "dark-vlad", "source": "./", "description": "Guide en direct le combat contre Dark Vlad (Dofus Émeraude, Dofus 3)." }
+  ]
+}
